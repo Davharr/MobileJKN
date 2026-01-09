@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile JKN Pro - Final Full Code</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        body { font-family: 'Roboto', sans-serif; }
+        
+        /* --- 1. SETTING FRAME HP --- */
+        #mobile-frame {
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* --- 2. BACKGROUND LOGIN BLUR --- */
+        #screen-login { position: relative; overflow: hidden; z-index: 0; }
+        #screen-login::before {
+            content: "";
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            /* GANTI URL INI DENGAN FILE LOKAL ANDA: 'awal.jpg' */
+            background-image: url('Background.png');
+            background-size: cover;
+            background-position: center;
+            filter: blur(20px) brightness(0.9); 
+            transform: scale(1.2); 
+            z-index: -1; 
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        
+        .fade-in { animation: fadeIn 0.3s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        
+        .slide-up { animation: slideUp 0.3s cubic-bezier(0.165, 0.84, 0.44, 1) forwards; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .pop-scale { animation: popScale 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popScale { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+
+        /* --- 3. FIX POPUP AGAR PAS DI FRAME --- */
+        div:where(.swal2-container) {
+            position: absolute !important;
+            top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+            width: 100% !important; height: 100% !important;
+            z-index: 9999 !important;
+            background: rgba(0, 0, 0, 0.6) !important; /* Overlay gelap transparan */
+            border-radius: 22px !important; /* Ikuti lengkungan sudut HP */
+            overflow: hidden !important;
+        }
+
+        div:where(.swal2-popup) {
+            width: 85% !important;
+            max-width: 320px !important;
+            padding: 1.5rem !important;
+            border-radius: 24px !important;
+        }
+
+        /* --- 4. FIX TOMBOL BERSEBELAHAN (FLEXBOX) --- */
+        div:where(.swal2-actions) {
+            display: flex !important;
+            width: 100% !important;
+            justify-content: space-between !important;
+            gap: 12px !important; /* Jarak antar tombol */
+            margin-top: 24px !important;
+            padding: 0 5px !important;
+        }
+        
+        /* Pastikan tombol tidak mengecil */
+        div:where(.swal2-actions) button {
+            flex: 1 !important; /* Membagi lebar sama rata (50:50) */
+            margin: 0 !important;
+        }
+
+        /* Kita hapus border-width agar mengikuti animasi defaultnya */
+div:where(.swal2-icon) {
+    width: 5em !important; /* Sedikit diperbesar biar gagah */
+    height: 5em !important;
+    margin: 1.5em auto 1em !important;
+}
+    </style>
+</head>
+<body class="bg-gray-100 flex justify-center items-center h-screen m-0 overflow-hidden">
+
+    <div id="mobile-frame" class="relative w-full max-w-[375px] h-[812px] bg-white text-gray-800 shadow-2xl rounded-[30px] border-[8px] border-gray-900 flex flex-col overflow-hidden">
+
+        <div id="screen-login" class="w-full h-full relative flex flex-col px-6 overflow-y-auto no-scrollbar">
+            
+            <div class="mt-6 text-white text-2xl w-8 opacity-0 pointer-events-none">
+                <i class="fa-solid fa-arrow-left"></i>
+            </div>
+
+            <div class="mt-2 flex justify-center mb-6">
+                <img src="ay.webp" alt="Logo Mobile JKN" class="w-36 h-auto drop-shadow-2xl">
+            </div>
+
+            <div class="space-y-4 z-10">
+                <div>
+                    <label class="text-white/90 text-sm font-bold ml-1">Nomor Induk Kependudukan (NIK)</label>
+                    <input type="number" id="input-nik" class="w-full p-3.5 rounded-xl mt-1 outline-none text-gray-700 shadow-lg border-2 border-transparent focus:border-[#0087cb] transition bg-white/90 backdrop-blur-sm" placeholder="Masukkan NIK" oninput="checkLoginInput()">
+                </div>
+                <div>
+                    <label class="text-white/90 text-sm font-bold ml-1">Password</label>
+                    <div class="relative">
+                        <input type="password" id="input-pass" class="w-full p-3.5 rounded-xl mt-1 outline-none text-gray-700 shadow-lg border-2 border-transparent focus:border-[#0087cb] transition bg-white/90 backdrop-blur-sm" placeholder="Password Mobile JKN" oninput="checkLoginInput()">
+                        <i class="fa-solid fa-eye-slash absolute right-4 top-4 text-gray-400 cursor-pointer"></i>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-white/90 text-sm font-bold ml-1">Captcha</label>
+                    <div class="flex gap-2">
+                        <div class="bg-white/90 backdrop-blur-sm flex-1 p-3 rounded-xl mt-1 shadow-lg flex justify-between items-center border border-gray-200">
+                            <span class="font-bold text-xl line-through text-red-500 font-mono tracking-widest decoration-2">2758</span>
+                            <i class="fa-solid fa-arrows-rotate text-orange-500 cursor-pointer hover:rotate-180 transition duration-500"></i>
+                        </div>
+                        <input type="number" class="w-24 p-3 rounded-xl mt-1 outline-none text-gray-700 shadow-lg text-center border-2 border-transparent focus:border-[#0087cb] bg-white/90 backdrop-blur-sm" placeholder="Angka">
+                    </div>
+                </div>
+                
+                <div class="flex gap-3 mt-6"> 
+                    <button id="btn-masuk" onclick="processLogin()" disabled class="flex-1 bg-[#0087cb]/50 text-white font-bold py-3.5 rounded-full shadow-lg transition-all duration-300 cursor-not-allowed uppercase tracking-wide border border-transparent backdrop-blur-sm">Masuk</button>
+                    <button onclick="processLogin()" class="w-14 h-14 bg-[#3ba6dd] rounded-full flex items-center justify-center text-white border-2 border-white/50 shadow-lg active:scale-95 transition hover:bg-blue-400 backdrop-blur-sm"><i class="fa-solid fa-fingerprint text-3xl"></i></button>
+                </div>
+                
+                <button onclick="openGoogleModal()" class="w-full bg-white/95 text-gray-700 font-bold py-3.5 rounded-full shadow-lg flex items-center justify-center gap-3 hover:bg-white active:scale-95 transition border border-white/50 relative overflow-hidden group backdrop-blur-sm">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" class="w-6 h-6 z-10">
+                    <span class="z-10">Masuk dengan Google</span>
+                    <div class="absolute inset-0 bg-blue-50 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left"></div>
+                </button>
+
+                <div class="text-center mt-3 mb-24">
+                    <a href="#" class="text-blue-400 text-sm font-bold hover:underline drop-shadow-sm">Lupa Kata Sandi?</a>
+                </div>
+            </div>
+
+             <div class="absolute bottom-5 left-0 w-full text-center opacity-80 z-10 pointer-events-none">
+                <p class="text-[10px] font-bold text-blue-400 tracking-wider drop-shadow-sm">Intan Nurzari Project</p>
+                
+             </div>
+        </div>
+
+        <div id="screen-success" class="absolute inset-0 bg-white/40 backdrop-blur-xl z-50 flex flex-col justify-center items-center hidden fade-in">
+            <div class="bg-white p-8 rounded-[40px] shadow-2xl text-center w-3/4 pop-scale">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Login Berhasil!</h2>
+                <div class="w-24 h-24 bg-green-500 rounded-full flex items-center justify-center shadow-lg mx-auto mb-8 border-4 border-green-100"><i class="fa-solid fa-check text-5xl text-white"></i></div>
+                <button onclick="navigate('screen-menu')" class="w-full bg-[#0087cb] text-white font-bold py-3 rounded-full shadow-lg hover:bg-blue-600 transition">Lanjut</button>
+            </div>
+        </div>
+
+        <div id="screen-menu" class="w-full h-full bg-gray-50 flex flex-col hidden">
+            <div class="bg-[#0087cb] p-6 pt-12 rounded-b-[40px] shadow-xl mb-8 relative">
+                <div class="flex items-center gap-4">
+                    <img id="user-avatar" src="https://ui-avatars.com/api/?name=Intan+Nurzari&background=fff&color=0087cb" class="w-12 h-12 rounded-full border-2 border-blue-200 shadow-md">
+                    <div><h2 id="user-name" class="text-white text-lg font-bold">Hai, Intan Nurzari</h2><p id="user-email" class="text-blue-100 text-xs">Peserta JKN Aktif</p></div>
+                </div>
+                 <button onclick="handleLogout()" class="absolute top-12 right-6 text-white hover:text-red-200 transition"><i class="fa-solid fa-right-from-bracket text-xl"></i></button>
+            </div>
+            <div class="px-6 space-y-5">
+                <p class="font-bold text-gray-600 ml-1">Pilih Simulasi Fitur:</p>
+                <div onclick="navigate('screen-history')" class="bg-white p-5 rounded-2xl shadow-md border-l-[6px] border-[#0087cb] cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all flex justify-between items-center group">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center text-[#0087cb]"><i class="fa-solid fa-clock-rotate-left text-xl"></i></div>
+                        <div><h3 class="font-bold text-gray-800 group-hover:text-[#0087cb] transition">Info Riwayat</h3><p class="text-xs text-gray-500">Fitur: Isi Kesan & Daftar Kembali</p></div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-gray-300"></i>
+                </div>
+                <div onclick="checkAndGoQueue()" class="bg-white p-5 rounded-2xl shadow-md border-l-[6px] border-orange-500 cursor-pointer hover:shadow-lg hover:scale-[1.02] transition-all flex justify-between items-center group">
+                    <div class="flex items-center gap-4">
+                        <div class="w-10 h-10 bg-orange-50 rounded-lg flex items-center justify-center text-orange-500"><i class="fa-solid fa-hospital-user text-xl"></i></div>
+                        <div><h3 class="font-bold text-gray-800 group-hover:text-orange-500 transition">Antrean Faskes</h3><p class="text-xs text-gray-500">Fitur: Edit Antrean & Batalkan</p></div>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-gray-300"></i>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-history" class="w-full h-full bg-gray-100 flex flex-col hidden">
+            <div class="bg-gradient-to-r from-[#0087cb] to-[#3ba6dd] p-4 pt-12 flex items-center text-white shadow-md z-10">
+                <button onclick="navigate('screen-menu')" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/20 transition"><i class="fa-solid fa-arrow-left"></i></button>
+                <h2 class="ml-2 font-bold text-lg flex-1 text-center pr-10">Info Riwayat Pelayanan</h2>
+            </div>
+            <div class="p-4 overflow-y-auto no-scrollbar pb-24">
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-3 mb-4 shadow-sm flex items-center gap-3">
+                    <div class="w-8 h-8 bg-[#0087cb] rounded-full flex items-center justify-center text-white"><i class="fa-solid fa-user"></i></div>
+                    <div class="text-sm text-gray-700"><p class="text-xs text-gray-500">Peserta</p><p class="font-bold">INTAN NURZARI</p></div>
+                </div>
+                <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100 relative">
+                    <div class="h-2 w-full bg-orange-400"></div>
+                    <div class="p-5 border-b border-gray-100">
+                        <div class="flex justify-between items-start">
+                            <div><h3 class="font-bold text-gray-800 text-lg">Klinik dr. Alex</h3><p class="text-xs text-gray-500 mt-1">Poli Umum</p></div>
+                            <div class="text-right">
+                                <div class="text-yellow-400 text-xs"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-regular fa-star"></i></div>
+                                <span class="text-xs font-mono text-gray-400">12-11-2025</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-5 space-y-4 bg-gray-50/30">
+                        <div class="flex gap-3"><div class="mt-1 text-[#0087cb]"><i class="fa-solid fa-stethoscope"></i></div><div class="flex-1"><p class="text-xs font-bold text-gray-500 uppercase">Diagnosa</p><p class="text-sm font-medium text-gray-800">Deman Tifoid (Typhoid Fever)</p></div></div>
+                        <div class="flex gap-3"><div class="mt-1 text-[#0087cb]"><i class="fa-solid fa-comment-medical"></i></div><div class="flex-1"><p class="text-xs font-bold text-gray-500 uppercase">Keluhan</p><p class="text-sm font-medium text-gray-800">Panas tinggi 3 hari, mual.</p></div></div>
+                         <div class="flex gap-3"><div class="mt-1 text-[#0087cb]"><i class="fa-solid fa-book-medical"></i></div><div class="flex-1"><p class="text-xs font-bold text-gray-500 uppercase">Terapi Non Obat</p><span class="bg-green-100 text-green-700 text-xs px-2 py-1 rounded font-bold">EDUKASI</span></div></div>
+                    </div>
+                    <div class="p-4 space-y-3 bg-white">
+                        <button id="btn-kesan" onclick="openModalRating()" class="w-full bg-white border-2 border-orange-400 text-orange-500 font-bold py-3 rounded-xl shadow-sm text-sm hover:bg-orange-50 transition active:scale-95"><i class="fa-regular fa-pen-to-square mr-2"></i> Isi Kesan dan Pesan</button>
+                        <button onclick="handleDaftarKembali()" class="w-full bg-[#0087cb] text-white font-bold py-3.5 rounded-xl shadow-lg text-sm hover:bg-blue-600 transition active:scale-95 flex justify-center items-center gap-2"><i class="fa-solid fa-repeat"></i> Daftar Kembali</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="screen-queue" class="w-full h-full bg-gray-100 flex flex-col hidden">
+             <div class="bg-gradient-to-r from-[#0087cb] to-[#3ba6dd] p-4 pt-12 flex items-center text-white shadow-md z-10">
+                <button onclick="navigate('screen-menu')" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-white/20 transition"><i class="fa-solid fa-arrow-left"></i></button>
+                <h2 class="ml-2 font-bold text-sm flex-1 text-center pr-10">Fasilitas Kesehatan Tingkat Pertama</h2>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-4 pb-20 no-scrollbar space-y-4">
+                
+                <div id="empty-queue-state" class="hidden flex-col items-center justify-center h-[60vh] text-center">
+                    <div class="w-32 h-32 bg-gray-200 rounded-full flex items-center justify-center mb-6">
+                        <i class="fa-solid fa-clipboard-list text-5xl text-gray-400"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-600">Belum Ada Antrean</h3>
+                    <p class="text-sm text-gray-400 mt-2 px-8">Anda belum mendaftar antrean pelayanan kesehatan hari ini.</p>
+                    <button onclick="navigate('screen-history')" class="mt-8 px-8 py-3 bg-[#0087cb] text-white rounded-full shadow-lg font-bold hover:bg-blue-600 transition">Ambil Antrean Baru</button>
+                </div>
+
+                <div id="active-queue-container">
+                    <div class="bg-white p-3.5 rounded-xl border border-gray-200 shadow-sm flex justify-between items-center cursor-pointer hover:border-[#0087cb] transition group">
+                        <span class="text-[#0087cb] font-bold text-sm truncate pr-2">JUSMANIAR (00000200...)</span>
+                        <i class="fa-solid fa-chevron-down text-gray-400 group-hover:text-[#0087cb]"></i>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-4 border border-gray-200 shadow-sm relative overflow-hidden mt-4">
+                        <div class="absolute top-0 left-0 w-1 h-full bg-[#0087cb]"></div>
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-bold text-gray-700 uppercase text-xs tracking-wider">Faskes Tingkat Pertama</h3>
+                            <i class="fa-solid fa-circle-check text-green-500 text-lg"></i>
+                        </div>
+                        <div class="border border-dashed border-gray-300 rounded-lg p-3 bg-gray-50">
+                            <p class="font-bold text-gray-800 text-lg">KLINIK DR. ALI</p>
+                            <p class="text-xs text-gray-500 mt-2 flex items-center gap-2"><i class="fa-solid fa-location-dot text-red-400"></i> JL. RAYA PEKANBARU...</p>
+                            <p class="text-xs text-gray-500 mt-1 flex items-center gap-2"><i class="fa-solid fa-phone text-green-500"></i> 0812-3456-7890</p>
+                        </div>
+                    </div>
+
+                    <div id="queue-card" class="bg-white rounded-[24px] shadow-2xl overflow-hidden relative transition-all duration-500 mt-4">
+                        <div class="absolute top-[170px] -left-4 w-8 h-8 bg-gray-100 rounded-full"></div>
+                        <div class="absolute top-[170px] -right-4 w-8 h-8 bg-gray-100 rounded-full"></div>
+                        <div class="absolute top-[184px] left-6 right-6 border-b-2 border-dashed border-gray-200"></div>
+
+                        <div class="p-6 pb-8 space-y-3">
+                            <div class="flex justify-between items-center text-sm border-b border-gray-100 pb-2">
+                                <span class="text-gray-500 flex items-center gap-2"><i class="fa-solid fa-bed-pulse text-[#d63384]"></i> Poli</span>
+                                <span id="display-poli" class="font-bold text-gray-800">Poli Umum</span>
+                            </div>
+                            <div class="flex justify-between items-center text-sm border-b border-gray-100 pb-2">
+                                <span class="text-gray-500 flex items-center gap-2"><i class="fa-regular fa-calendar-days text-green-600"></i> Tanggal</span>
+                                <span id="display-date" class="font-bold text-gray-800">19-07-2025</span>
+                            </div>
+                            <div class="flex justify-between items-start text-sm pt-1">
+                                <span class="text-gray-500 flex items-center gap-2 mt-1"><i class="fa-solid fa-user-doctor text-blue-600"></i> Dokter</span>
+                                <div class="text-right">
+                                    <span id="display-doc" class="font-bold text-gray-800 block text-base">dr. Amrina</span>
+                                    <span class="text-gray-400 text-xs">Rosyada</span>
+                                </div>
+                            </div>
+                            <div class="text-right text-xs font-bold text-gray-400 mt-1">08:00 - 14:00</div>
+                        </div>
+
+                        <div class="text-center pb-8 pt-6">
+                            <p class="text-xs font-bold text-gray-400 uppercase tracking-widest">Nomor Antrean</p>
+                            <h1 id="queue-number" class="text-7xl font-black text-[#0087cb] mt-2 tracking-tight drop-shadow-sm">09B</h1>
+                            
+                            <div class="flex justify-between px-10 mt-8">
+                                <div class="text-center"><p class="text-xs font-bold text-gray-400 uppercase">Sisa</p><p class="text-xl font-bold text-gray-700 mt-1">9</p></div>
+                                <div class="w-[1px] bg-gray-200"></div>
+                                <div class="text-center"><p class="text-xs font-bold text-gray-400 uppercase">Dilayani</p><p class="text-xl font-bold text-gray-700 mt-1">0</p></div>
+                            </div>
+                        </div>
+
+                        <div id="queue-actions" class="p-5 space-y-3 bg-gray-50 border-t border-gray-100">
+                            <button onclick="confirmCancel()" class="w-full bg-white border border-red-500 text-red-500 font-bold py-3 rounded-full shadow-sm hover:bg-red-50 transition flex justify-center items-center gap-2"><i class="fa-solid fa-ban"></i> Batalkan</button>
+                            <button onclick="openEditModal()" class="w-full bg-[#0087cb] text-white font-bold py-3 rounded-full shadow-lg hover:bg-blue-600 transition flex justify-center items-center gap-2"><i class="fa-solid fa-pen-to-square"></i> Edit Antrean</button>
+                        </div>
+
+                        <div id="cancelled-overlay" class="absolute inset-0 bg-white/95 z-20 hidden flex-col justify-center items-center text-center">
+                            <div class="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mb-4">
+                                <i class="fa-solid fa-xmark text-4xl text-red-500"></i>
+                            </div>
+                            <h2 class="text-xl font-bold text-gray-800">Antrean Dibatalkan</h2>
+                            <p class="text-sm text-gray-500 mt-2 px-8">Anda telah membatalkan antrean ini.</p>
+                            <button onclick="finishCancel()" class="mt-6 text-[#0087cb] font-bold text-sm hover:underline">Ambil Antrean Baru</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal-edit" class="absolute inset-0 bg-black/60 z-50 hidden flex items-end sm:items-center justify-center fade-in">
+            <div class="bg-white w-full sm:w-[340px] rounded-t-3xl sm:rounded-3xl p-6 slide-up">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-bold text-lg">Ubah Jadwal</h3>
+                    <button onclick="closeModal('modal-edit')" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-500"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div class="space-y-4 mb-6">
+                    <div><label class="text-xs font-bold text-gray-500 block mb-1">Pilih Tanggal</label><input type="date" id="edit-date" class="w-full p-3 bg-gray-50 rounded-lg border border-gray-200 outline-none focus:border-blue-500 font-bold text-gray-700"></div>
+                    <div><label class="text-xs font-bold text-gray-500 block mb-1">Pilih Dokter</label><select id="edit-doc" class="w-full p-3 bg-gray-50 rounded-lg border border-gray-200 outline-none focus:border-blue-500 font-bold text-gray-700"><option value="dr. Amrina">dr. Amrina (Umum)</option><option value="dr. Budi Santoso">dr. Budi Santoso (Gigi)</option><option value="dr. Citra Lestari">dr. Citra Lestari (Anak)</option></select></div>
+                </div>
+                <button onclick="saveEditQueue()" class="w-full bg-[#0087cb] text-white font-bold py-3.5 rounded-xl shadow-lg hover:bg-blue-600 transition">Simpan Perubahan</button>
+            </div>
+        </div>
+
+        <div id="modal-rating" class="absolute inset-0 bg-black/60 z-50 hidden flex items-center justify-center fade-in" onclick="handleOverlayClick(event, 'modal-rating')">
+            <div class="bg-white w-[320px] rounded-3xl p-6 text-center pop-scale relative" onclick="event.stopPropagation()">
+                <button onclick="closeModal('modal-rating')" class="absolute top-4 right-4 w-8 h-8 flex items-center justify-center bg-gray-100 rounded-full text-gray-500 hover:bg-gray-200 transition"><i class="fa-solid fa-xmark"></i></button>
+                <h3 class="font-bold text-lg mb-2 mt-2">Beri Nilai Pelayanan</h3>
+                <p class="text-xs text-gray-500 mb-6">Bagaimana pengalaman Anda di Klinik dr. Alex?</p>
+                <div class="flex justify-center gap-2 mb-6 text-3xl text-gray-300"><i class="fa-solid fa-star hover:text-yellow-400 cursor-pointer transition" onclick="rateStar(1)"></i><i class="fa-solid fa-star hover:text-yellow-400 cursor-pointer transition" onclick="rateStar(2)"></i><i class="fa-solid fa-star hover:text-yellow-400 cursor-pointer transition" onclick="rateStar(3)"></i><i class="fa-solid fa-star hover:text-yellow-400 cursor-pointer transition" onclick="rateStar(4)"></i><i class="fa-solid fa-star hover:text-yellow-400 cursor-pointer transition" onclick="rateStar(5)"></i></div>
+                <textarea class="w-full p-3 bg-gray-50 rounded-lg text-sm mb-4 outline-none border border-gray-200" placeholder="Tulis kesan Anda..."></textarea>
+                <button onclick="submitRating()" class="w-full bg-orange-500 text-white font-bold py-3 rounded-xl shadow-md">Kirim</button>
+            </div>
+        </div>
+
+        <div id="modal-google" class="absolute inset-0 bg-black/60 z-[70] hidden flex items-end sm:items-center justify-center fade-in" onclick="handleOverlayClick(event, 'modal-google')">
+            <div class="bg-white w-full sm:w-[340px] rounded-t-3xl sm:rounded-3xl p-6 slide-up" onclick="event.stopPropagation()">
+                <div class="text-center mb-6"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" class="w-10 h-10 mx-auto mb-3"><h3 class="font-bold text-gray-800 text-lg">Pilih Akun</h3><p class="text-sm text-gray-500">untuk melanjutkan ke Mobile JKN</p></div>
+                <div class="space-y-2 mb-4">
+                    <div onclick="selectGoogleAccount('Intan Nurzari', 'intan.nurzari@gmail.com')" class="flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 cursor-pointer border border-transparent hover:border-gray-200 transition"><img src="https://ui-avatars.com/api/?name=Intan+Nurzari&background=0D8ABC&color=fff" class="w-10 h-10 rounded-full"><div><p class="font-bold text-gray-800 text-sm">Intan Nurzari</p><p class="text-xs text-gray-500">intan.nurzari@gmail.com</p></div></div>
+                    <div onclick="selectGoogleAccount('Pengguna Lain', 'user.lain@gmail.com')" class="flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 cursor-pointer border border-transparent hover:border-gray-200 transition"><img src="https://ui-avatars.com/api/?name=User+Lain&background=random" class="w-10 h-10 rounded-full"><div><p class="font-bold text-gray-800 text-sm">Pengguna Lain</p><p class="text-xs text-gray-500">user.lain@gmail.com</p></div></div>
+                    <div class="flex items-center gap-4 p-3 rounded-xl hover:bg-gray-50 cursor-pointer border-t border-gray-100 mt-2"><div class="w-10 h-10 rounded-full flex items-center justify-center text-gray-500"><i class="fa-solid fa-user-plus"></i></div><p class="font-medium text-gray-600 text-sm">Tambahkan akun lain</p></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="loading-overlay" class="absolute inset-0 bg-white/80 z-[80] hidden flex flex-col justify-center items-center backdrop-blur-sm">
+            <div class="w-12 h-12 border-4 border-[#0087cb] border-t-transparent rounded-full animate-spin mb-4"></div>
+            <p class="font-bold text-[#0087cb] animate-pulse">Memproses...</p>
+        </div>
+
+    </div>
+
+    <script>
+        // CONFIG SWEETALERT (Mixin Global)
+        const SwalMobile = Swal.mixin({
+            target: document.getElementById('mobile-frame'),
+            customClass: { 
+                container: 'absolute',
+                popup: 'rounded-[30px] font-roboto',
+                title: 'text-xl font-bold text-gray-800 mb-1',
+                htmlContainer: 'text-sm text-gray-500 px-2',
+            },
+            buttonsStyling: false,
+            scrollbarPadding: false,
+            heightAuto: false,
+            showClass: { popup: 'pop-scale' }, 
+            hideClass: { popup: '' }
+        });
+
+        // GLOBAL STATE
+        let isQueueActive = true; 
+
+        function navigate(screenId) {
+            document.querySelectorAll('[id^="screen-"]').forEach(el => el.classList.add('hidden'));
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        // --- 1. LOGIC BATALKAN ANTREAN (Layout Fix: Bersebelahan) ---
+        function confirmCancel() {
+            SwalMobile.fire({
+                title: 'Batalkan Antrean?', 
+                text: "Tindakan ini tidak dapat dikembalikan!", 
+                icon: 'warning',
+                showCancelButton: true, 
+                confirmButtonText: 'Ya, Batalkan', 
+                cancelButtonText: 'Kembali',
+                reverseButtons: true, // Posisi tombol dibalik
+                customClass: {
+                    // Tombol 'Ya, Batalkan' -> Merah Solid
+                    confirmButton: 'flex-1 bg-[#ef4444] text-white hover:bg-red-600 py-3 rounded-xl font-bold shadow-md text-sm transition-all active:scale-95',
+                    
+                    // Tombol 'Kembali' -> Biru Solid
+                    cancelButton: 'flex-1 bg-[#0087cb] text-white hover:bg-blue-600 py-3 rounded-xl font-bold shadow-md text-sm transition-all active:scale-95'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    SwalMobile.fire({ 
+                        icon: 'success', 
+                        title: 'Dibatalkan', 
+                        text: 'Antrean berhasil dibatalkan.',
+                        confirmButtonText: 'Tutup',
+                        customClass: { confirmButton: 'w-full bg-[#0087cb] hover:bg-blue-600 py-3 rounded-xl font-bold text-white shadow-md' }
+                    }).then(() => {
+                        document.getElementById('cancelled-overlay').classList.remove('hidden');
+                        document.getElementById('cancelled-overlay').classList.add('flex');
+                        isQueueActive = false;
+                    });
+                }
+            });
+        }
+
+        // --- 2. LOGIC KELUAR (Layout Fix: Bersebelahan) ---
+        function handleLogout() {
+            SwalMobile.fire({
+                title: 'Keluar?', 
+                text: "Apakah Anda yakin ingin keluar dari aplikasi?", 
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Keluar', 
+                cancelButtonText: 'Batal',
+                reverseButtons: true, // Posisi tombol dibalik (Batal di Kiri, Ya di Kanan)
+                customClass: {
+                    // Tombol 'Ya, Keluar' -> Merah Solid (bg-red-500 atau hex #ef4444)
+                    confirmButton: 'flex-1 bg-[#ef4444] text-white hover:bg-red-600 py-3 rounded-xl font-bold shadow-md text-sm transition-all active:scale-95',
+                    
+                    // Tombol 'Batal' -> Biru Solid (bg-[#0087cb])
+                    cancelButton: 'flex-1 bg-[#0087cb] text-white hover:bg-blue-600 py-3 rounded-xl font-bold shadow-md text-sm transition-all active:scale-95'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    navigate('screen-login');
+                    document.getElementById('input-nik').value = '';
+                    document.getElementById('input-pass').value = '';
+                    checkLoginInput();
+                    isQueueActive = true; 
+                    updateQueueUI();
+                }
+            });
+        }
+
+        // --- 3. LOGIC DAFTAR KEMBALI ---
+        function handleDaftarKembali() {
+            SwalMobile.fire({
+                title: 'Daftar Kembali?', 
+                text: "Anda akan didaftarkan ulang untuk besok.", 
+                icon: 'question',
+                showCancelButton: true, 
+                confirmButtonText: 'Ya, Daftar', 
+                cancelButtonText: 'Batal',
+                reverseButtons: true,
+                customClass: {
+                    confirmButton: 'flex-1 bg-[#0087cb] hover:bg-blue-600 py-3 rounded-xl font-bold text-white shadow-md text-sm transition-all active:scale-95',
+                    cancelButton: 'flex-1 bg-gray-300 hover:bg-gray-400 py-3 rounded-xl font-bold text-gray-700 shadow-sm text-sm transition-all active:scale-95'
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    loadingSuccessAction('Antrean Berhasil Dibuat!', () => {
+                        const today = new Date(); const nextDate = new Date(today); nextDate.setDate(today.getDate() + 1); 
+                        const randomNum = Math.floor(Math.random() * 50) + 10; const newQueue = randomNum + "A";
+                        
+                        document.getElementById('queue-number').innerText = newQueue;
+                        document.getElementById('display-date').innerText = nextDate.toISOString().split('T')[0];
+                        
+                        isQueueActive = true;
+                        updateQueueUI(); 
+                        document.getElementById('cancelled-overlay').classList.add('hidden');
+                        document.getElementById('cancelled-overlay').classList.remove('flex');
+                        navigate('screen-queue');
+                    });
+                }
+            });
+        }
+
+        // --- 4. LOGIC SIMPAN JADWAL ---
+        function saveEditQueue() {
+            const newDate = document.getElementById('edit-date').value; 
+            const newDoc = document.getElementById('edit-doc').value;
+            if(!newDate) { 
+                SwalMobile.fire({ icon: 'error', title: 'Gagal', text: 'Pilih tanggal dulu!', confirmButtonText: 'OK', customClass: { confirmButton: 'w-full bg-red-500 py-3 rounded-xl font-bold text-white shadow-md' } }); 
+                return; 
+            }
+            closeModal('modal-edit');
+            loadingSuccessAction('Jadwal Berhasil Diubah', () => {
+                document.getElementById('display-date').innerText = newDate; 
+                document.getElementById('display-doc').innerText = newDoc;
+                const randomNum = Math.floor(Math.random() * 90) + 10;
+                document.getElementById('queue-number').innerText = randomNum + "C";
+                document.getElementById('queue-number').classList.add('animate-pulse'); 
+                setTimeout(() => document.getElementById('queue-number').classList.remove('animate-pulse'), 1000);
+            });
+        }
+
+        // HELPER FUNCTIONS
+        function loadingSuccessAction(successTitle, callback) {
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            setTimeout(() => {
+                document.getElementById('loading-overlay').classList.add('hidden');
+                SwalMobile.fire({ 
+                    icon: 'success', title: successTitle, confirmButtonText: 'OK',
+                    customClass: { confirmButton: 'w-full bg-[#0087cb] hover:bg-blue-600 py-3 rounded-xl font-bold text-white shadow-md' }
+                }).then(() => { if (callback) callback(); });
+            }, 1000);
+        }
+
+        function checkLoginInput() {
+            const nik = document.getElementById('input-nik').value;
+            const pass = document.getElementById('input-pass').value;
+            const btn = document.getElementById('btn-masuk');
+            if (nik && pass) { btn.disabled = false; btn.classList.remove('bg-[#0087cb]/50', 'cursor-not-allowed'); btn.classList.add('bg-[#0087cb]', 'cursor-pointer', 'hover:bg-blue-600'); } 
+            else { btn.disabled = true; btn.classList.add('bg-[#0087cb]/50', 'cursor-not-allowed'); btn.classList.remove('bg-[#0087cb]', 'cursor-pointer', 'hover:bg-blue-600'); }
+        }
+
+        function processLogin() {
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            setTimeout(() => { document.getElementById('loading-overlay').classList.add('hidden'); document.getElementById('screen-success').classList.remove('hidden'); }, 1000);
+        }
+
+        function openGoogleModal() { document.getElementById('modal-google').classList.remove('hidden'); }
+        function selectGoogleAccount(name, email) {
+            closeModal('modal-google');
+            document.getElementById('loading-overlay').classList.remove('hidden');
+            setTimeout(() => { document.getElementById('loading-overlay').classList.add('hidden'); document.getElementById('user-name').innerText = "Hai, " + name; document.getElementById('user-email').innerText = email; document.getElementById('screen-success').classList.remove('hidden'); }, 1500);
+        }
+
+        function openModalRating() { document.getElementById('modal-rating').classList.remove('hidden'); }
+        function rateStar(count) { const stars = document.querySelectorAll('#modal-rating .fa-star'); stars.forEach((s, i) => { s.style.color = i < count ? '#fbbf24' : '#d1d5db'; }); }
+        
+        function submitRating() {
+            closeModal('modal-rating');
+            SwalMobile.fire({ 
+                icon: 'success', title: 'Terima Kasih!', text: 'Penilaian terkirim.', confirmButtonText: 'OK',
+                customClass: { confirmButton: 'w-full bg-green-500 hover:bg-green-600 py-3 rounded-xl font-bold text-white shadow-lg' }
+            });
+            const btn = document.getElementById('btn-kesan');
+            btn.innerHTML = '<i class="fa-solid fa-check mr-2"></i> Sudah Dinilai'; btn.classList.replace('text-orange-500', 'text-green-600'); btn.classList.replace('border-orange-400', 'border-green-500'); btn.disabled = true;
+        }
+
+        function checkAndGoQueue() { updateQueueUI(); navigate('screen-queue'); }
+        function updateQueueUI() {
+            const activeContainer = document.getElementById('active-queue-container');
+            const emptyState = document.getElementById('empty-queue-state');
+            if (isQueueActive) { activeContainer.classList.remove('hidden'); emptyState.classList.add('hidden'); emptyState.classList.remove('flex'); } 
+            else { activeContainer.classList.add('hidden'); emptyState.classList.remove('hidden'); emptyState.classList.add('flex'); }
+        }
+
+        function openEditModal() { document.getElementById('edit-date').value = document.getElementById('display-date').innerText; document.getElementById('modal-edit').classList.remove('hidden'); }
+        function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+        function handleOverlayClick(event, modalId) { if (event.target.id === modalId) { closeModal(modalId); } }
+        function finishCancel() { document.getElementById('cancelled-overlay').classList.add('hidden'); document.getElementById('cancelled-overlay').classList.remove('flex'); navigate('screen-menu'); }
+    </script>
+</body>
+</html>
